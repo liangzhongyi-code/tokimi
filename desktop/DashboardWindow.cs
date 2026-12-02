@@ -18,7 +18,7 @@ namespace Tokimi.Desktop
         private readonly string profile;
         private readonly TaskCompletionSource<bool> ready = new TaskCompletionSource<bool>();
         private bool started;
-        private FormWindowState restoredState = FormWindowState.Normal;
+        private bool changingVisibility;
         private string testDownload;
         private readonly TaskCompletionSource<bool> downloaded = new TaskCompletionSource<bool>();
 
@@ -39,8 +39,7 @@ namespace Tokimi.Desktop
             Controls.Add(view);
             Resize += delegate
             {
-                if (WindowState == FormWindowState.Minimized) HideToTray();
-                else restoredState = WindowState;
+                if (!changingVisibility && !RecreatingHandle && WindowState == FormWindowState.Minimized) HideToTray();
             };
             FormClosing += delegate(object sender, FormClosingEventArgs e)
             {
@@ -119,14 +118,32 @@ namespace Tokimi.Desktop
             if (Uri.TryCreate(address, UriKind.Absolute, out target) && (target.Scheme == "https" || target.Scheme == "http"))
                 Process.Start(new ProcessStartInfo(target.AbsoluteUri) { UseShellExecute = true });
         }
-        private void HideToTray() { Hide(); ShowInTaskbar = false; }
+        private void HideToTray()
+        {
+            if (changingVisibility) return;
+            changingVisibility = true;
+            try { Hide(); }
+            finally { changingVisibility = false; }
+        }
         public void RestoreWindow()
         {
-            ShowInTaskbar = true;
-            WindowState = restoredState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
-            Show();
-            Activate();
-            BringToFront();
+            changingVisibility = true;
+            try
+            {
+                Show();
+                if (IsIconic(Handle)) ShowWindow(Handle, 9);
+                bool onScreen = false;
+                foreach (Screen screen in Screen.AllScreens) if (screen.WorkingArea.IntersectsWith(Bounds)) { onScreen = true; break; }
+                if (!onScreen)
+                {
+                    WindowState = FormWindowState.Normal;
+                    Rectangle area = Screen.PrimaryScreen.WorkingArea;
+                    Location = new Point(area.Left + Math.Max(0, (area.Width - Width) / 2), area.Top + Math.Max(0, (area.Height - Height) / 2));
+                }
+                Activate();
+                BringToFront();
+            }
+            finally { changingVisibility = false; }
         }
         public async Task<Dictionary<string, object>> RunSelfTestAsync(string downloadPath)
         {
@@ -157,5 +174,7 @@ namespace Tokimi.Desktop
             return new Dictionary<string, object> { { "nativeWindow", "passed" }, { "dataVisible", "passed" }, { "minimizeToTray", "passed" }, { "secondLaunchRestore", "passed" }, { "closeToTray", "passed" }, { "embeddedCsvDownload", "passed" } };
         }
         [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
     }
 }

@@ -393,7 +393,6 @@ internal static class TokimiProgram
             }
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add("開啟 Tokimi", null, delegate { ShowDashboard(); });
-            menu.Items.Add("縮到系統匣", null, delegate { if (dashboard != null) { dashboard.Hide(); dashboard.ShowInTaskbar = false; } });
             menu.Items.Add("用瀏覽器開啟", null, delegate { OpenBrowser(server.Url); });
             menu.Items.Add("查看授權", null, delegate { Process.Start(new ProcessStartInfo(Path.Combine(root, "licenses")) { UseShellExecute = true }); });
             menu.Items.Add(new ToolStripSeparator());

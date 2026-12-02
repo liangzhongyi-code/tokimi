@@ -16,7 +16,7 @@
 
 ## 直接使用 Windows EXE
 
-Windows 10／11 x64 使用者可下載 [Release](https://github.com/liangzhongyi-code/tokimi/releases/latest) 中的 `Tokimi-v1.4.0-win-x64.exe`，雙擊後即可開啟獨立的深色儀表板視窗。不需要另外安裝執行環境或統計工具，首次執行也不會連網安裝依賴。EXE 啟動時會連線 GitHub 檢查新版。
+Windows 10／11 x64 使用者可下載 [Release](https://github.com/liangzhongyi-code/tokimi/releases/latest) 中的 `Tokimi-v1.4.1-win-x64.exe`，雙擊後即可開啟獨立的深色儀表板視窗。不需要另外安裝執行環境或統計工具，首次執行也不會連網安裝依賴。EXE 啟動時會連線 GitHub 檢查新版。
 
 EXE 內附所需的執行環境與統計模組，首次執行會驗證檔案並解壓縮到 `%LOCALAPPDATA%/Tokimi/versions/`。程式會在右下角系統匣顯示圖示。最小化或按右上角關閉按鈕會隱藏視窗，並保留背景服務；雙擊系統匣圖示、選「開啟 Tokimi」或再次執行 EXE，都會還原同一個視窗。只有選「結束 Tokimi」才會關閉視窗、Node 與統計子程序。圖示可能位於 Windows 的隱藏圖示選單中。
 
@@ -28,7 +28,7 @@ v1.3.0 尚無更新功能，必須先手動下載 v1.4.0 一次。手動升級�
 
 獨立視窗使用 Microsoft WebView2 Runtime；Windows 11 內建，Windows 10 可能需要另外安裝。若無法建立 WebView2，程式會提供瀏覽器模式；非同步初始化失敗時，也可從系統匣選「用瀏覽器開啟」。本專案不會在背景自行安裝 Runtime。
 
-可用 `Tokimi-v1.4.0-win-x64.exe --background` 直接以系統匣背景模式啟動，等需要時再還原視窗。
+可用 `Tokimi-v1.4.1-win-x64.exe --background` 直接以系統匣背景模式啟動，等需要時再還原視窗。
 
 需要本機 Codex 紀錄，下載 EXE 不會帶入其他人的紀錄。Windows 執行環境使用系統內建 .NET Framework。此版本尚未做 Authenticode 簽章；附帶的 SHA-256 用於檔案校驗，不能代替簽章。
 
