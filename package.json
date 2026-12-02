@@ -1,0 +1,28 @@
+{
+  "name": "tokimi",
+  "version": "1.3.0",
+  "private": true,
+  "description": "Tokimi：看懂這台電腦的 Codex Token 用量",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test core.test.mjs collector.test.mjs export.test.mjs desktop-bridge.test.mjs",
+    "package:source": "node scripts/package-source.mjs",
+    "package:win": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1"
+  },
+  "dependencies": {
+    "ccusage": "20.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liangzhongyi-code/tokimi.git"
+  },
+  "homepage": "https://github.com/liangzhongyi-code/tokimi",
+  "bugs": {
+    "url": "https://github.com/liangzhongyi-code/tokimi/issues"
+  }
+}

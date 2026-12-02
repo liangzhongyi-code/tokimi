@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Tokimi · Codex 本機用量</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳至用量內容</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="/" aria-label="Tokimi 首頁"><img src="/favicon.svg" width="34" height="34" alt=""><span>Tokimi <span class="brand-sub">Codex 用量</span></span></a>
+    <span class="local-badge"><span class="status-dot"></span>本機紀錄<span class="badge-divider">/</span>Asia/Taipei</span>
+  </div></header>
+  <main id="main" class="shell">
+    <section class="page-heading">
+      <div><p class="eyebrow">TOKIMI / LOCAL ACTIVITY</p><h1>本機用量總覽<span class="heading-dot">.</span></h1><p class="subheading">這台電腦用了多少，一眼就懂。</p></div>
+      <div class="refresh-area"><button id="refresh" class="button button-primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.2 7A7 7 0 0 1 18 5.9L20 9M4 15l2 3.1A7 7 0 0 0 17.8 17"/></svg><span>重新讀取</span></button><p id="updated" aria-live="polite">準備讀取本機紀錄</p></div>
+    </section>
+    <section class="controls" aria-label="用量篩選">
+      <div id="ranges" class="segmented" aria-label="統計期間"><button data-range="today" aria-pressed="false">今天</button><button data-range="7d" aria-pressed="true">近 7 天</button><button data-range="30d" aria-pressed="false">近 30 天</button><button data-range="all" aria-pressed="false">全部紀錄</button></div>
+      <div class="control-right"><label class="select-wrap"><span class="sr-only">選擇模型</span><select id="model"><option value="">全部模型</option></select></label><label class="auto-label"><input id="auto" type="checkbox"><span>每分鐘更新</span></label></div>
+    </section>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section id="loading" class="loading-panel" role="status"><span class="spinner"></span><div><strong>正在整理這台的使用紀錄</strong><p>首次讀取可能需要一些時間，資料會留在本機。</p></div></section>
+    <div id="dashboard" hidden>
+      <section class="metric-grid" aria-label="用量摘要">
+        <article class="metric metric-featured"><div class="metric-top"><span>總處理量</span><span class="small-tag">含快取</span></div><div id="total" class="metric-value">—</div><div class="metric-bottom"><span>tokens</span><span id="range-caption"></span></div></article>
+        <article class="metric"><div class="metric-top"><span>新增輸入</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m-4-4 4 4 4-4M5 18v3h14v-3"/></svg></div><div id="input" class="metric-value">—</div><p class="metric-caption">未命中快取的輸入 tokens</p></article>
+        <article class="metric"><div class="metric-top"><span>模型輸出</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V5m-4 4 4-4 4 4M5 18v3h14v-3"/></svg></div><div id="output" class="metric-value">—</div><p id="reasoning" class="metric-caption">推理已包含在輸出內</p></article>
+        <article class="metric"><div class="metric-top"><span>輸入快取占比</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7c0 2-3.6 3-8 3S4 9 4 7s3.6-3 8-3 8 1 8 3ZM4 7v10c0 2 3.6 3 8 3s8-1 8-3V7M4 12c0 2 3.6 3 8 3s8-1 8-3"/></svg></div><div id="cache-ratio" class="metric-value">—</div><p id="cache-detail" class="metric-caption">快取讀取占全部輸入的比例</p></article>
+      </section>
+      <div class="visual-grid">
+        <section class="panel trend-panel"><div class="panel-heading"><div><h2>每日用量趨勢</h2><p id="chart-period">本機紀錄 · tokens／日</p></div><div class="chart-switch" aria-label="圖表統計內容"><button id="chart-all" aria-pressed="true">含快取</button><button id="chart-active" aria-pressed="false">輸入＋輸出</button></div></div><div id="chart" class="chart"></div><div class="chart-footer"><div class="legend"><span><i class="legend-input"></i>新增輸入</span><span><i class="legend-output"></i>模型輸出</span><span id="cache-legend"><i class="legend-cache"></i>快取讀取／建立</span></div><span>滑過長條查看明細</span></div></section>
+        <section class="panel model-panel"><div class="panel-heading"><div><h2>模型分布</h2><p>依總處理量計算，包含快取</p></div><span id="model-count" class="count-badge"></span></div><div id="model-chart"></div><p id="fallback-note" class="fallback-note" hidden>「估算對應」可能包含自動審核或模型別名，不表示你手動選用了該模型。</p></section>
+      </div>
+      <section class="panel daily-panel"><div class="panel-heading"><div><h2>每日明細</h2><p>點開日期，查看當天各模型的使用量。</p></div><button id="export" class="button button-secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 17v4h16v-4"/></svg>匯出 CSV</button></div><div class="table-wrap"><table><caption class="sr-only">每日本機 Codex Token 用量，日期由新到舊；推理包含在輸出內。</caption><thead><tr><th scope="col">日期</th><th scope="col">新增輸入</th><th scope="col">模型輸出</th><th scope="col">其中推理</th><th scope="col">快取讀取</th><th scope="col">快取建立</th><th scope="col">總處理量</th></tr></thead><tbody id="daily-body"></tbody></table></div><div class="table-footer"><span id="table-count"></span><button id="more" class="text-button" hidden>顯示更多日期</button></div></section>
+    </div>
+    <details class="help source-panel" id="provenance"><summary><span>資料從哪裡來？<span class="source-summary-tag">來源可查</span></span><span class="summary-plus" aria-hidden="true">＋</span></summary><div class="source-content"><div class="source-flow"><div><span class="step-no">01</span><h3>Codex 本機紀錄</h3><p>Codex 在本機寫入 JSONL 紀錄；也支援壓縮的 .jsonl.zst。</p></div><div><span class="step-no">02</span><h3 id="engine-version">ccusage 20.1.2</h3><p>讀取用量事件、整理累計差額、模型分類與重複歷史。</p></div><div><span class="step-no">03</span><h3>這個圖形介面</h3><p>呈現統計結果；篩選與 CSV 匯出都在本機處理。</p></div></div><h3 class="source-label">這台電腦的讀取位置</h3><div id="source-paths"><p class="source-waiting">成功讀取用量後會顯示實際目錄。</p></div><div class="source-technical"><h3>原始紀錄裡的哪些欄位？</h3><p><code>turn_context.payload.model</code> 提供模型名稱；<code>event_msg</code> 中的 <code>token_count</code> 提供輸入、輸出、推理與快取用量。累計的 <code>total_token_usage</code> 不能逐行直接相加；此介面沿用 ccusage 的正規化結果。</p><p>本機無紀錄的日期不代表沒有使用。父歷史或壓縮用量缺失時，統計可能不完整；模型別名也不能證明實際後端模型。</p><a href="https://ccusage.com/guide/codex/" target="_blank" rel="noopener noreferrer">查看 ccusage 的資料來源與限制說明 ↗</a></div><div class="source-privacy"><span class="status-dot"></span>統計使用離線模式，不讀取帳號密鑰。分享原始碼套件不會附帶你的本機紀錄。</div></div></details>
+    <details class="help"><summary><span>這些數字怎麼看？</span><span class="summary-plus" aria-hidden="true">＋</span></summary><div class="help-grid"><div><h3>為什麼總量這麼大？</h3><p>相同的對話、規則和工具內容可能在不同請求中重複讀取，快取讀取會累計。總處理量包含這些快取，不是你打字或收到回覆的字數。</p></div><div><h3>推理會重複計算嗎？</h3><p>不會。推理是模型輸出的一部分。總量＝新增輸入＋模型輸出＋快取建立＋快取讀取，推理不會再加一次。</p></div><div><h3>Luna 是我選的嗎？</h3><p>不一定。ccusage 可能將自動審核或內部模型別名對應成 Luna。帶有「估算對應」的名稱不能用來確認實際後端模型。</p></div><div><h3>這是帳號共用額度嗎？</h3><p>這裡統計這台保存的紀錄，不能換算成訂閱額度百分比。匯入或同步的歷史也可能被計入；遺失的紀錄無法補回。無紀錄日期不代表一定沒有使用。</p></div></div></details>
+    <footer class="footer"><span><span class="status-dot"></span><span id="source">ccusage · 本機紀錄</span></span><span>不顯示對話內容 · 不需帳號密鑰 · 離線統計</span></footer>
+  </main>
+</body>
+</html>
