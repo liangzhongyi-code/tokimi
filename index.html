@@ -20,6 +20,10 @@
       <div><p class="eyebrow">TOKIMI / LOCAL ACTIVITY</p><h1>本機用量總覽<span class="heading-dot">.</span></h1><p class="subheading">這台電腦用了多少，一眼就懂。</p></div>
       <div class="refresh-area"><button id="refresh" class="button button-primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.2 7A7 7 0 0 1 18 5.9L20 9M4 15l2 3.1A7 7 0 0 0 17.8 17"/></svg><span>重新讀取</span></button><p id="updated" aria-live="polite">準備讀取本機紀錄</p></div>
     </section>
+    <section class="update-panel" aria-label="程式更新">
+      <div class="update-copy"><span class="update-label">TOKIMI <span id="app-version">v1.4.0</span></span><p id="update-status" role="status" aria-live="polite">啟動時檢查 GitHub 最新版本</p><progress id="update-progress" max="100" value="0" aria-label="更新下載進度" hidden></progress></div>
+      <div class="update-actions"><a id="update-release" href="https://github.com/liangzhongyi-code/tokimi/releases" target="_blank" rel="noopener noreferrer">發布說明 ↗</a><button id="update-check" class="button button-secondary">檢查更新</button><button id="update-install" class="button button-primary" hidden>下載並重新啟動</button></div>
+    </section>
     <section class="controls" aria-label="用量篩選">
       <div id="ranges" class="segmented" aria-label="統計期間"><button data-range="today" aria-pressed="false">今天</button><button data-range="7d" aria-pressed="true">近 7 天</button><button data-range="30d" aria-pressed="false">近 30 天</button><button data-range="all" aria-pressed="false">全部紀錄</button></div>
       <div class="control-right"><label class="select-wrap"><span class="sr-only">選擇模型</span><select id="model"><option value="">全部模型</option></select></label><label class="auto-label"><input id="auto" type="checkbox"><span>每分鐘更新</span></label></div>

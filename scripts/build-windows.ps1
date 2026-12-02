@@ -55,8 +55,12 @@ $taskWindowReferences += '/reference:' + (Join-Path $taskWebFolder 'Microsoft.We
 $taskWindowReferences += '/reference:' + (Join-Path $taskWebFolder 'Microsoft.Web.WebView2.WinForms.dll')
 & $taskCsc /nologo /target:library /platform:x64 /optimize+ /codepage:65001 ('/out:' + $taskWindowDll) @taskWindowReferences (Join-Path $taskRoot 'desktop\DashboardWindow.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Tokimi 獨立視窗編譯失敗。' }
+$taskUpdaterExe = Join-Path $taskBuild 'Tokimi.Updater.exe'
+$taskUpdaterReferences = @('System.dll','System.Core.dll','System.Windows.Forms.dll','System.Web.Extensions.dll') | ForEach-Object { '/reference:' + (Join-Path $taskFramework $_) }
+& $taskCsc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 ('/out:' + $taskUpdaterExe) ('/win32manifest:' + (Join-Path $taskRoot 'desktop\app.manifest')) @taskUpdaterReferences (Join-Path $taskRoot 'desktop\Updater.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Tokimi 更新器編譯失敗。' }
 $taskInputs = [ordered]@{}
-foreach ($taskFile in @('package.json','ccusage.gui.json','server.mjs','collector.mjs','usage-core.mjs','export.mjs','index.html','app.mjs','app.css','favicon.svg')) { $taskInputs[$taskFile] = Join-Path $taskRoot $taskFile }
+foreach ($taskFile in @('package.json','ccusage.gui.json','server.mjs','collector.mjs','usage-core.mjs','export.mjs','updater.mjs','update-ui.mjs','index.html','app.mjs','app.css','favicon.svg')) { $taskInputs[$taskFile] = Join-Path $taskRoot $taskFile }
 $taskInputs['node.exe'] = $NodeExe
 foreach ($taskFile in @('package.json','src/cli.js','LICENSE')) { $taskInputs['node_modules/ccusage/' + $taskFile] = Join-Path $taskCcRoot $taskFile }
 foreach ($taskFile in @('package.json','bin/ccusage.exe','LICENSE')) { $taskInputs['node_modules/@ccusage/ccusage-win32-x64/' + $taskFile] = Join-Path $taskNativeRoot $taskFile }
@@ -65,6 +69,7 @@ $taskInputs['licenses/LICENSE.ccusage'] = Join-Path $taskRoot 'LICENSE.ccusage'
 $taskInputs['licenses/LICENSE.node'] = Join-Path $taskRoot 'licenses\LICENSE.node'
 $taskInputs['licenses/THIRD_PARTY_NOTICES.md'] = Join-Path $taskRoot 'THIRD_PARTY_NOTICES.md'
 $taskInputs['desktoplib/Tokimi.Window.dll'] = $taskWindowDll
+$taskInputs['desktoplib/Tokimi.Updater.exe'] = $taskUpdaterExe
 foreach ($taskLibrary in @('Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll')) { $taskInputs['desktoplib/' + $taskLibrary] = Join-Path $taskWebFolder $taskLibrary }
 foreach ($taskNotice in @('LICENSE.webview2','NOTICE.webview2')) { $taskInputs['licenses/' + $taskNotice] = Join-Path $taskWebFolder $taskNotice }
 Add-Type -AssemblyName System.IO.Compression

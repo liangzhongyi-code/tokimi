@@ -1,6 +1,6 @@
 {
   "name": "tokimi",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Tokimi：看懂這台電腦的 Codex Token 用量",
   "type": "module",
@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test core.test.mjs collector.test.mjs export.test.mjs desktop-bridge.test.mjs",
+    "test": "node --test core.test.mjs collector.test.mjs export.test.mjs desktop-bridge.test.mjs updater.test.mjs",
     "package:source": "node scripts/package-source.mjs",
     "package:win": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows.ps1"
   },

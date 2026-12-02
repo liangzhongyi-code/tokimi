@@ -1,5 +1,6 @@
 import { summarize, selectDays, chartDays, modelLabel, taipeiDate } from './usage-core.mjs';
 import { usageCsv } from './export.mjs';
+import { startUpdates } from './update-ui.mjs';
 
 const $ = id => document.getElementById(id);
 const full = n => new Intl.NumberFormat('zh-TW').format(n || 0);
@@ -193,3 +194,4 @@ setInterval(() => { if ($('auto').checked && !document.hidden) load(true); }, 60
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('auto').checked) load(); });
 new ResizeObserver(() => { if (data) renderTrend(selected); }).observe($('chart'));
 load();
+startUpdates();

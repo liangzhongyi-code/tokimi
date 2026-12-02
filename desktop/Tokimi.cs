@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
@@ -23,6 +24,7 @@ internal static class TokimiProgram
     private static bool background;
     private static string restoreEventName;
     private static string basePath;
+    private static string updateReceipt;
 
     [STAThread]
     private static int Main(string[] args)
@@ -37,6 +39,12 @@ internal static class TokimiProgram
         if (reportIndex >= 0 && reportIndex + 1 < args.Length) reportPath = Path.GetFullPath(args[reportIndex + 1]);
         string configured = Environment.GetEnvironmentVariable("TOKIMI_DATA_DIR");
         basePath = Path.GetFullPath(String.IsNullOrWhiteSpace(configured) ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Product) : configured);
+        int receiptIndex = Array.IndexOf(args, "--update-receipt");
+        if (receiptIndex >= 0 && receiptIndex + 1 < args.Length)
+        {
+            string candidate = Path.GetFullPath(args[receiptIndex + 1]);
+            if (candidate.StartsWith(Path.Combine(basePath, "updates") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && Path.GetFileName(candidate) == "receipt.json" && IsPlainPath(basePath, candidate)) updateReceipt = candidate;
+        }
         string mutexName = "Local\\Tokimi.Desktop." + HashText(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)).Substring(0, 16);
         restoreEventName = mutexName + ".Restore";
         bool created;
@@ -70,6 +78,12 @@ internal static class TokimiProgram
                     {
                         using (TrayContext context = new TrayContext(server, runtime))
                         {
+                            if (updateReceipt != null)
+                            {
+                                string temporaryReceipt = updateReceipt + ".tmp";
+                                File.WriteAllText(temporaryReceipt, new JavaScriptSerializer().Serialize(new { version = BuildInfo.Version, pid = Process.GetCurrentProcess().Id }), new UTF8Encoding(false));
+                                File.Move(temporaryReceipt, updateReceipt);
+                            }
                             Application.Run(context);
                             if (uiSelfTest && !context.TestPassed) return 1;
                         }
@@ -288,6 +302,7 @@ internal static class TokimiProgram
     {
         internal Process Process;
         internal readonly string Url;
+        internal string UpdateDirectory { get; private set; }
         private readonly string root;
         private readonly int port;
         private IntPtr job;
@@ -317,6 +332,14 @@ internal static class TokimiProgram
             start.EnvironmentVariables.Remove("NODE_PATH");
             start.EnvironmentVariables["CCUSAGE_GUI_PORT"] = port.ToString();
             start.EnvironmentVariables["TOKIMI_DESKTOP"] = "1";
+            start.EnvironmentVariables.Remove("TOKIMI_UPDATE_DIR");
+            if (!selfTest)
+            {
+                UpdateDirectory = Path.Combine(basePath, "updates", Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(UpdateDirectory);
+                if (!IsPlainPath(basePath, UpdateDirectory)) throw new IOException("更新暫存目錄不能包含重新導向連結。");
+                start.EnvironmentVariables["TOKIMI_UPDATE_DIR"] = UpdateDirectory;
+            }
             Process = new Process();
             Process.StartInfo = start;
             Process.OutputDataReceived += delegate { };
@@ -349,20 +372,24 @@ internal static class TokimiProgram
         private readonly NotifyIcon tray;
         private readonly System.Windows.Forms.Timer timer;
         private readonly System.Windows.Forms.Timer restoreTimer;
+        private readonly System.Windows.Forms.Timer updateTimer;
         private readonly EventWaitHandle restoreSignal;
         private readonly OwnedServer server;
         private Form dashboard;
         private bool disposed;
+        private bool updating;
+        private readonly string root;
         internal bool TestPassed { get; private set; }
         internal TrayContext(OwnedServer server, string root)
         {
             this.server = server;
+            this.root = root;
             restoreSignal = new EventWaitHandle(false, EventResetMode.AutoReset, restoreEventName);
             try { dashboard = CreateDashboard(root, server.Url); }
             catch (Exception error)
             {
                 if (uiSelfTest) throw new InvalidOperationException("無法建立 WebView2 視窗：" + (error.InnerException ?? error).Message);
-                MessageBox.Show("未能建立內嵌視窗，將改用瀏覽器。可安裝 Microsoft WebView2 Runtime 後重新開啟 Tokimi。", Product, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (updateReceipt == null) MessageBox.Show("未能建立內嵌視窗，將改用瀏覽器。可安裝 Microsoft WebView2 Runtime 後重新開啟 Tokimi。", Product, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add("開啟 Tokimi", null, delegate { ShowDashboard(); });
@@ -393,6 +420,10 @@ internal static class TokimiProgram
             restoreTimer.Interval = 200;
             restoreTimer.Tick += delegate { if (restoreSignal.WaitOne(0)) ShowDashboard(); };
             restoreTimer.Start();
+            updateTimer = new System.Windows.Forms.Timer();
+            updateTimer.Interval = 300;
+            updateTimer.Tick += async delegate { if (!updating && server.UpdateDirectory != null && File.Exists(Path.Combine(server.UpdateDirectory, "ready.json"))) await ApplyUpdateAsync(); };
+            updateTimer.Start();
             if (uiSelfTest && dashboard != null)
             {
                 dashboard.Shown += async delegate
@@ -417,9 +448,51 @@ internal static class TokimiProgram
             if (dashboard == null) OpenBrowser(server.Url);
             else dashboard.GetType().GetMethod("RestoreWindow").Invoke(dashboard, null);
         }
+        private async Task ApplyUpdateAsync()
+        {
+            updating = true;
+            string stage = server.UpdateDirectory;
+            try
+            {
+                string requestPath = Path.Combine(stage, "ready.json");
+                if (new FileInfo(requestPath).Length > 4096 || !IsPlainPath(basePath, requestPath)) throw new InvalidDataException("更新要求不正確。");
+                Dictionary<string, object> request = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(requestPath));
+                string source = Path.GetFullPath(Convert.ToString(request["file"]));
+                string version = Convert.ToString(request["version"]);
+                string checksum = Convert.ToString(request["sha256"]);
+                if (Path.GetDirectoryName(source) != stage || Path.GetExtension(source) != ".exe" || !IsPlainPath(basePath, source) || new FileInfo(source).Length > 256 * 1024 * 1024 || HashFile(source) != checksum || Version.Parse(version) <= Version.Parse(BuildInfo.Version) || FileVersionInfo.GetVersionInfo(source).FileVersion != version + ".0") throw new InvalidDataException("更新檔版本或完整性驗證失敗。");
+                string planPath = Path.Combine(stage, "plan.json");
+                string target = Application.ExecutablePath;
+                File.WriteAllText(planPath, new JavaScriptSerializer().Serialize(new { source = source, target = target, oldHash = HashFile(target), newHash = checksum, version = version, parentPid = Process.GetCurrentProcess().Id, parentStart = Process.GetCurrentProcess().StartTime.ToUniversalTime().Ticks.ToString() }), new UTF8Encoding(false));
+                string helper = Path.Combine(root, "desktoplib", "Tokimi.Updater.exe");
+                if (!IsPlainPath(basePath, helper) || HashFile(helper) != ReadManifest()["desktoplib/Tokimi.Updater.exe"]) throw new InvalidDataException("更新器驗證失敗。");
+                foreach (string oldSignal in new string[] { "helper-ready.json", "receipt.json", "result.json" }) File.Delete(Path.Combine(stage, oldSignal));
+                using (Process worker = Process.Start(new ProcessStartInfo(helper, "\"" + planPath + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = stage }))
+                {
+                    for (int i = 0; i < 100; i++)
+                    {
+                        if (worker.HasExited) throw new IOException("更新器無法準備替換，請確認 EXE 所在目錄可寫入，或從 Release 手動下載。");
+                        if (File.Exists(Path.Combine(stage, "helper-ready.json"))) { ExitThread(); return; }
+                        await Task.Delay(100);
+                    }
+                    if (!worker.HasExited) { worker.Kill(); worker.WaitForExit(5000); }
+                    throw new IOException("更新器準備逾時，原版仍正常執行。請重試。");
+                }
+            }
+            catch (Exception error)
+            {
+                try
+                {
+                    File.WriteAllText(Path.Combine(stage, "bridge-error.json"), new JavaScriptSerializer().Serialize(new { error = error.Message }), new UTF8Encoding(false));
+                    File.Delete(Path.Combine(stage, "ready.json"));
+                    updating = false;
+                }
+                catch (Exception) { updateTimer.Stop(); MessageBox.Show("更新無法繼續，原版仍可使用。請重新開啟程式後重試。", Product, MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            }
+        }
         protected override void Dispose(bool disposing)
         {
-            if (disposing && !disposed) { disposed = true; timer.Dispose(); restoreTimer.Dispose(); restoreSignal.Dispose(); if (dashboard != null) dashboard.Dispose(); tray.Visible = false; tray.ContextMenuStrip.Dispose(); tray.Dispose(); }
+            if (disposing && !disposed) { disposed = true; timer.Dispose(); restoreTimer.Dispose(); updateTimer.Dispose(); restoreSignal.Dispose(); if (dashboard != null) dashboard.Dispose(); tray.Visible = false; tray.ContextMenuStrip.Dispose(); tray.Dispose(); }
             base.Dispose(disposing);
         }
     }

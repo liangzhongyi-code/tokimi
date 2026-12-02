@@ -16,17 +16,19 @@
 
 ## 直接使用 Windows EXE
 
-Windows 10／11 x64 使用者可下載 Release 中的 `Tokimi-v1.3.0-win-x64.exe`，雙擊後即可開啟獨立的深色儀表板視窗。不需要安裝 Node.js、npm 或 ccusage，首次執行也不會連網安裝依賴。
+Windows 10／11 x64 使用者可下載 [Release](https://github.com/liangzhongyi-code/tokimi/releases/latest) 中的 `Tokimi-v1.4.0-win-x64.exe`，雙擊後即可開啟獨立的深色儀表板視窗。不需要安裝 Node.js、npm 或 ccusage，首次執行也不會連網安裝依賴。EXE 啟動時會連線 GitHub 檢查新版。
 
 EXE 內附固定版本 Node.js 與 ccusage，首次執行會驗證檔案並解壓縮到 `%LOCALAPPDATA%/Tokimi/versions/`。程式會在右下角系統匣顯示圖示。最小化或按右上角關閉按鈕會隱藏視窗，並保留背景服務；雙擊系統匣圖示、選「開啟 Tokimi」或再次執行 EXE，都會還原同一個視窗。只有選「結束 Tokimi」才會關閉視窗、Node 與統計子程序。圖示可能位於 Windows 的隱藏圖示選單中。
 
 預設嘗試使用本機連接埠 18521 至 18530，跳過已占用的連接埠，不會結束其他程式。重複開啟 EXE 會還原既有 Tokimi 視窗，不會另外開啟瀏覽器。EXE 與原始碼的啟動方式分開，來源服務仍預設使用 18521。
 
-升級版本前，先從系統匣結束舊版 Tokimi，再開啟新版 EXE。
+v1.4.0 起，介面提供「檢查更新」與「下載並重新啟動」。啟動時會自動檢查新版，只有按下更新按鈕後才下載與套用。下載完成後會核對 SHA-256，由獨立更新器替換目前 EXE 並重新啟動；若新版無法完成啟動，會嘗試回復原版。完整流程與限制見[自動更新](docs/自動更新.md)。
+
+v1.3.0 尚無更新功能，必須先手動下載 v1.4.0 一次。手動升級前，先從系統匣結束舊版 Tokimi，再開啟新版 EXE；之後可使用介面更新。
 
 獨立視窗使用 Microsoft WebView2 Runtime；Windows 11 內建，Windows 10 可能需要另外安裝。若無法建立 WebView2，程式會提供瀏覽器模式；非同步初始化失敗時，也可從系統匣選「用瀏覽器開啟」。本專案不會在背景自行安裝 Runtime。
 
-可用 `Tokimi-v1.3.0-win-x64.exe --background` 直接以系統匣背景模式啟動，等需要時再還原視窗。
+可用 `Tokimi-v1.4.0-win-x64.exe --background` 直接以系統匣背景模式啟動，等需要時再還原視窗。
 
 需要本機 Codex 紀錄，下載 EXE 不會帶入其他人的紀錄。Windows 執行環境使用系統內建 .NET Framework。此版本尚未做 Authenticode 簽章；附帶的 SHA-256 用於檔案校驗，不能代替簽章。
 
@@ -78,6 +80,8 @@ Windows 啟動工具已驗證；macOS／Linux 可使用終端機方式，尚未�
 
 `CCUSAGE_GUI_PORT`：覆寫本機連接埠，範圍為 `1024` 至 `65535`。預設為 `18521`。Windows 啟動與停止工具會使用相同環境變數。
 
+`TOKIMI_UPDATE_CHECK=0`：停止 Windows EXE 的啟動自動版本檢查；介面的「檢查更新」仍可手動連線。原始碼模式預設只提供手動版本檢查與 Release 下載連結，不會替換 EXE。
+
 統計時區固定為 `Asia/Taipei`。近 7 天包含今天及前 6 個日曆日。
 
 引擎明確使用專案的 `ccusage.gui.json` 空設定，不自動套用使用者的 ccusage 日期篩選或 `jq` 設定，以免「全部紀錄」被其他設定靜默截斷。
@@ -86,6 +90,7 @@ Windows 啟動工具已驗證；macOS／Linux 可使用終端機方式，尚未�
 
 - 服務僅監聽 `127.0.0.1`，不提供區域網路或公開網站存取。
 - 統計引擎固定以 `--offline --no-cost --json` 執行；依 ccusage 的離線模式，不抓取線上價格或傳送其使用遙測。
+- 版本檢查與更新下載會連線固定的公開 GitHub 儲存庫。GitHub 可看到一般連線資訊，例如來源 IP 與 Tokimi 版本；請求不包含本機用量、對話、紀錄路徑或電腦名稱，也不需要 GitHub token。用量統計仍在本機離線處理。
 - 本專案不讀取 `auth.json` 或帳號密鑰，不向瀏覽器提供對話內容；JSONL 本身仍可能包含對話，請勿將它們放進 GitHub。
 - 真實路徑與電腦名稱只在目前本機服務的回應中產生，不寫入分享套件。
 - 本機紀錄可能不完整，也可能含匯入或同步歷史；不能當成帳號所有裝置的總用量或本機消耗的訂閱額度比例。
@@ -94,11 +99,19 @@ Windows 啟動工具已驗證；macOS／Linux 可使用終端機方式，尚未�
 
 ## 驗證與打包
 
-針對統計、讀取、快取、錯誤回退與 CSV 格式執行測試：
+針對統計、讀取、快取、錯誤回退、CSV 格式及更新流程執行測試：
 
 ```sh
 npm test
 ```
+
+只驗證更新下載、版本判斷、校驗與本機 API 保護：
+
+```sh
+node --test updater.test.mjs desktop-bridge.test.mjs
+```
+
+Windows 更新器的 EXE 替換與回復驗證見[發布說明](docs/發布說明.md)。
 
 建立可分享的原始碼 ZIP：
 

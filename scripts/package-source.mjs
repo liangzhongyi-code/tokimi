@@ -6,12 +6,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const files = [
   'package.json', 'package-lock.json', 'ccusage.gui.json', '.gitignore', '.gitattributes',
   'README.md', 'LICENSE', 'LICENSE.ccusage', 'THIRD_PARTY_NOTICES.md',
-  'server.mjs', 'collector.mjs', 'usage-core.mjs', 'export.mjs',
+  'server.mjs', 'collector.mjs', 'usage-core.mjs', 'export.mjs', 'updater.mjs', 'update-ui.mjs', 'updater.test.mjs',
   'index.html', 'app.mjs', 'app.css', 'favicon.svg',
   'launch.ps1', 'install.ps1', 'stop.ps1', 'install.cmd', 'start.cmd', 'stop.cmd',
   'core.test.mjs', 'collector.test.mjs', 'export.test.mjs', 'desktop-bridge.test.mjs',
-  'docs/資料來源與計算方式.md', 'docs/發布說明.md', 'scripts/package-source.mjs',
-  'scripts/build-windows.ps1', 'scripts/test-windows.ps1', 'scripts/test-window-ui.ps1', 'desktop/Tokimi.cs', 'desktop/DashboardWindow.cs', 'desktop/app.manifest', 'desktop/runtime.json', 'desktop/webview2.json',
+  'docs/資料來源與計算方式.md', 'docs/發布說明.md', 'docs/自動更新.md', 'scripts/package-source.mjs',
+  'scripts/build-windows.ps1', 'scripts/test-windows.ps1', 'scripts/test-window-ui.ps1', 'scripts/test-updater.ps1', 'desktop/Tokimi.cs', 'desktop/DashboardWindow.cs', 'desktop/Updater.cs', 'desktop/app.manifest', 'desktop/runtime.json', 'desktop/webview2.json',
   'licenses/LICENSE.node', 'licenses/node-v26.14.0-SHASUMS256.txt', 'licenses/LICENSE.webview2', 'licenses/NOTICE.webview2',
 ];
 const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
